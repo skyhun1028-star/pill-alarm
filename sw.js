@@ -1,7 +1,7 @@
 /* 큰 글씨 복약 알리미 서비스 워커 — 오프라인에서도 앱이 열립니다.
    · 서버가 없는 정적 앱이라 약 정보는 서비스 워커를 거치지 않고 브라우저 localStorage에만 남습니다.
    · 파일을 고칠 때는 CACHE 이름의 버전을 올리면 새 파일로 바뀝니다. */
-var CACHE = 'pill-alarm-v1';
+var CACHE = 'pill-alarm-v2';
 var CORE = [
   './',
   './index.html',

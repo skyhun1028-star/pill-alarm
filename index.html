@@ -472,7 +472,35 @@
   .tchip[aria-pressed="true"] .tchip__time{color:var(--on-key)}
   .tchip[aria-pressed="true"] .tchip__tick{display:inline-block}
 
+  /* 식사별 복용 시간 선택 (큼직한 시간 버튼 + 직접 입력) */
+  .timepanels{display:flex;flex-direction:column;gap:12px}
+  .timepanels:empty{display:none}
+  .timepanel{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;background:var(--fill)}
+  .timepanel__head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px}
+  .timepanel__title{display:inline-flex;align-items:center;gap:6px;font-size:18px;font-weight:800;line-height:1.35;letter-spacing:-0.01em;min-width:0}
+  .timepanel__title .glyph{width:22px;height:22px;color:var(--key-text);stroke-width:2.2}
+  .timepanel__picked{flex:none;padding:2px 12px;border-radius:999px;background:var(--key-soft);color:var(--key-text);font-size:19px;font-weight:800;line-height:1.4;white-space:nowrap}
+  .timepick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+  .timepick{
+    min-width:0;min-height:60px;padding:0 6px;border:1.5px solid var(--line-strong);border-radius:16px;
+    background:var(--card);color:var(--text);font-size:21px;font-weight:800;line-height:1.2;letter-spacing:-0.01em;
+    display:inline-flex;align-items:center;justify-content:center;
+    transition:transform .12s ease-out, background-color .15s ease-out, border-color .15s ease-out;
+  }
+  .timepick:active{transform:scale(.97);background:var(--fill-press)}
+  .timepick--custom{font-size:18px;padding:0 4px;border-style:dashed}
+  .timepick[aria-pressed="true"]{background:var(--key);border-color:var(--key);border-style:solid;color:var(--on-key)}
+  .timepick[aria-pressed="true"]:active{background:var(--key-press)}
+  .timecustom{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:16px;background:var(--card);border:1.5px solid var(--key-line)}
+  .timecustom label{flex:none;font-size:16px;font-weight:800;line-height:1.35;color:var(--key-text)}
+  .timecustom input[type="time"]{
+    flex:1;min-width:0;width:100%;height:56px;padding:0 10px;border:0;border-radius:12px;
+    background:var(--fill);color:var(--text);font-size:24px;font-weight:800;text-align:center;
+  }
+  .timecustom input[type="time"]:focus{outline:none;box-shadow:0 0 0 2px var(--key)}
+
   .mealchips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mchip--wide{grid-column:1 / -1}
   .mchip{
     min-height:52px;padding:0 10px;border:0;border-radius:14px;
     background:var(--fill);color:var(--text);font-size:18px;font-weight:700;
@@ -980,13 +1008,15 @@
       </section>
 
       <section class="field-group">
-        <h3 class="label" id="slotsLabel">복용 시간대 <span class="label__sub">여러 개 고를 수 있어요</span></h3>
+        <h3 class="label" id="slotsLabel">복용 시간대 <span class="label__sub">식사를 고르면 바로 아래에서 시간을 정해요</span></h3>
         <div class="timechips" id="slotChips" role="group" aria-labelledby="slotsLabel"></div>
+        <div class="timepanels" id="timePanels"></div>
       </section>
 
       <section class="field-group">
-        <h3 class="label" id="mealLabel">복용 시점</h3>
+        <h3 class="label" id="mealLabel">복용 시점 <span class="label__sub">식사와 어떻게 맞출지 골라 주세요</span></h3>
         <div class="mealchips" id="mealChips" role="group" aria-labelledby="mealLabel"></div>
+        <p class="hint" id="mealHint" aria-live="polite"></p>
       </section>
 
       <section class="field-group">
@@ -1139,14 +1169,33 @@
   'use strict';
 
   /* ======================= constants ======================= */
+  /* 식사별 슬롯과 큰 시간 버튼 선택지 — time 은 기본 시각 */
   var SLOTS = [
-    { key:'morning', label:'아침',     time:'08:00', glyph:'glyph-sunrise', hour:8,  min:0  },
-    { key:'lunch',   label:'점심',     time:'12:30', glyph:'glyph-sun',     hour:12, min:30 },
-    { key:'evening', label:'저녁',     time:'19:00', glyph:'glyph-moon',    hour:19, min:0  },
-    { key:'bed',     label:'취침 전',  time:'22:30', glyph:'glyph-bed',     hour:22, min:30 }
+    { key:'morning', label:'아침',     time:'08:00', glyph:'glyph-sunrise', options:['06:00','07:00','08:00','09:00'] },
+    { key:'lunch',   label:'점심',     time:'12:30', glyph:'glyph-sun',     options:['11:30','12:00','12:30','13:00'] },
+    { key:'evening', label:'저녁',     time:'18:30', glyph:'glyph-moon',    options:['17:30','18:00','18:30','19:00','20:00'] },
+    { key:'bed',     label:'취침 전',  time:'22:00', glyph:'glyph-bed',     options:['21:00','22:00','23:00'] }
   ];
   var SLOT_BY_KEY = {};
   SLOTS.forEach(function(s){ SLOT_BY_KEY[s.key] = s; });
+
+  function normTime(v){
+    var m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '').trim());
+    if(!m) return '';
+    var h = parseInt(m[1], 10), mi = parseInt(m[2], 10);
+    if(h > 23 || mi > 59) return '';
+    return pad2(h) + ':' + pad2(mi);
+  }
+  function timeParts(t){
+    var p = normTime(t) || '08:00';
+    var a = p.split(':');
+    return { hour: parseInt(a[0], 10), min: parseInt(a[1], 10) };
+  }
+  /* 약마다 식사별로 고른 실제 시각 — 예전에 저장된 약(times 없음)은 슬롯 기본 시각으로 호환 */
+  function medTime(m, key){
+    var t = (m && m.times && m.times[key]) ? normTime(m.times[key]) : '';
+    return t || (SLOT_BY_KEY[key] ? SLOT_BY_KEY[key].time : '08:00');
+  }
 
   var PRESETS = [
     { id:'cold',    title:'감기약',     sub:'아침·점심·저녁 식후 · 3일', name:'감기약',     slots:['morning','lunch','evening'], meal:'식후', days:3  },
@@ -1154,7 +1203,7 @@
     { id:'stomach', title:'위장약',     sub:'아침·저녁 식전 · 7일',     name:'위장약',     slots:['morning','evening'],         meal:'식전', days:7  },
     { id:'vitamin', title:'영양제',     sub:'아침 식후 · 매일',         name:'영양제',     slots:['morning'],                   meal:'식후', days:90 }
   ];
-  var MEALS = ['식전 30분', '식전', '식후', '식후 30분'];
+  var MEALS = ['식후', '식후 30분', '식전 30분', '식전', '식사 무관'];
   var CAUTIONS = ['빈속 금지', '음주 금지', '졸음 주의'];
   var WEEKDAYS = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
   var WEEKDAYS_SHORT = ['일', '월', '화', '수', '목', '금', '토'];
@@ -1370,7 +1419,9 @@
   var presetsEl = $('presets');
   var medNameEl = $('medName');
   var slotChipsEl = $('slotChips');
+  var timePanelsEl = $('timePanels');
   var mealChipsEl = $('mealChips');
+  var mealHint = $('mealHint');
   var startInput = $('startInput');
   var daysMinus = $('daysMinus');
   var daysPlus = $('daysPlus');
@@ -1386,6 +1437,7 @@
   var photoBigClose = $('photoBigClose');
 
   var presetEls = [], slotChipEls = [], mealChipEls = [], cautChipEls = [];
+  var timePanelMap = {};
 
   /* ======================= static chips ======================= */
   function buildChips(){
@@ -1401,14 +1453,35 @@
            +   '<svg class="glyph tchip__icon" aria-hidden="true"><use href="#' + s.glyph + '"></use></svg>'
            +   '<span class="tchip__text">'
            +     '<span class="tchip__label">' + esc(s.label) + '</span>'
-           +     '<span class="tchip__time">' + s.time + '</span>'
+           +     '<span class="tchip__time" data-slot-time="' + s.key + '">' + s.time + '</span>'
            +   '</span>'
            +   '<svg class="glyph tchip__tick" aria-hidden="true"><use href="#glyph-check"></use></svg>'
            + '</button>';
     }).join('');
 
+    /* 식사별 슬롯을 켜면 나타나는 시간 선택 패널 (큼직한 시간칩 + 직접 입력) */
+    timePanelsEl.innerHTML = SLOTS.map(function(s){
+      var opts = s.options.map(function(t){
+        return '<button type="button" class="timepick" data-time="' + t + '" aria-pressed="false">' + t + '</button>';
+      }).join('');
+      return '<div class="timepanel" data-panel="' + s.key + '" hidden>'
+           +   '<div class="timepanel__head">'
+           +     '<span class="timepanel__title"><svg class="glyph" aria-hidden="true"><use href="#' + s.glyph + '"></use></svg>' + esc(s.label) + ' 복용 시간</span>'
+           +     '<span class="timepanel__picked" data-picked="' + s.key + '">' + s.time + '</span>'
+           +   '</div>'
+           +   '<div class="timepick-grid" role="group" aria-label="' + esc(s.label) + ' 복용 시간 선택">'
+           +     opts
+           +     '<button type="button" class="timepick timepick--custom" data-custom="' + s.key + '" aria-pressed="false">직접 입력</button>'
+           +   '</div>'
+           +   '<div class="timecustom" data-custom-row="' + s.key + '" hidden>'
+           +     '<label for="timeCustom-' + s.key + '">원하는 시각</label>'
+           +     '<input type="time" id="timeCustom-' + s.key + '" data-time-input="' + s.key + '" step="300" autocomplete="off">'
+           +   '</div>'
+           + '</div>';
+    }).join('');
+
     mealChipsEl.innerHTML = MEALS.map(function(m){
-      return '<button type="button" class="mchip" data-meal="' + esc(m) + '" aria-pressed="false">' + esc(m) + '</button>';
+      return '<button type="button" class="mchip' + (m === '식사 무관' ? ' mchip--wide' : '') + '" data-meal="' + esc(m) + '" aria-pressed="false">' + esc(m) + '</button>';
     }).join('');
 
     cautionChipsEl.innerHTML = CAUTIONS.map(function(c){
@@ -1422,6 +1495,20 @@
     slotChipEls = Array.prototype.slice.call(slotChipsEl.querySelectorAll('.tchip'));
     mealChipEls = Array.prototype.slice.call(mealChipsEl.querySelectorAll('.mchip'));
     cautChipEls = Array.prototype.slice.call(cautionChipsEl.querySelectorAll('.cchip'));
+
+    timePanelMap = {};
+    SLOTS.forEach(function(s){
+      var root = timePanelsEl.querySelector('[data-panel="' + s.key + '"]');
+      if(!root) return;
+      timePanelMap[s.key] = {
+        root: root,
+        chips: Array.prototype.slice.call(root.querySelectorAll('.timepick[data-time]')),
+        customBtn: root.querySelector('[data-custom]'),
+        customRow: root.querySelector('[data-custom-row]'),
+        input: root.querySelector('[data-time-input]'),
+        picked: root.querySelector('[data-picked]')
+      };
+    });
   }
 
   /* ======================= storage / meds ======================= */
@@ -1436,6 +1523,12 @@
           if(!Array.isArray(m.slots)) m.slots = [];
           if(!Array.isArray(m.cautions)) m.cautions = [];
           m.slots = m.slots.filter(function(sk){ return !!SLOT_BY_KEY[sk]; });
+          /* 식사별 시간: 없거나 잘못됐으면 슬롯 기본 시각으로 채운다 (기존 저장 데이터 호환) */
+          if(!m.times || typeof m.times !== 'object') m.times = {};
+          var cleanTimes = {};
+          m.slots.forEach(function(sk){ cleanTimes[sk] = medTime(m, sk); });
+          m.times = cleanTimes;
+          if(MEALS.indexOf(m.meal) < 0) m.meal = '식후';
           m.days = Math.min(90, Math.max(1, parseInt(m.days, 10) || 1));
           if(!isValidYmd(m.start)) m.start = todayStr();
           if(!isValidYmd(m.hospitalVisit)) delete m.hospitalVisit;
@@ -1485,8 +1578,10 @@
     deleteDemoMedsSilent();
     var now = Date.now();
     DEMO_MEDS.forEach(function(d, i){
+      var demoTimes = {};
+      d.slots.forEach(function(sk){ demoTimes[sk] = SLOT_BY_KEY[sk].time; });
       var med = {
-        v: 1, id: d.id, name: d.name, slots: d.slots.slice(), meal: d.meal, days: d.days,
+        v: 2, id: d.id, name: d.name, slots: d.slots.slice(), times: demoTimes, meal: d.meal, days: d.days,
         cautions: d.cautions.slice(), start: today, created: now + i, demo: true
       };
       lsSet(MED_PREFIX + med.id, JSON.stringify(med));
@@ -1520,13 +1615,25 @@
   }
 
   /* ======================= render: date nav + hero + today ======================= */
+  /* 식사 슬롯 순서(아침 → 점심 → 저녁 → 취침 전) 안에서 고른 실제 시각 오름차순으로 묶는다.
+     같은 아침 슬롯이라도 06:00 → 07:00 → 08:00 순으로 따로 보인다. */
   function collectDoses(dateStr){
     var groups = [];
     SLOTS.forEach(function(s){
       var list = meds.filter(function(m){
         return m.slots.indexOf(s.key) >= 0 && isActiveOn(m, dateStr);
       });
-      if(list.length) groups.push({ slot: s, list: list });
+      if(!list.length) return;
+      var byTime = {};
+      list.forEach(function(m){
+        var t = medTime(m, s.key);
+        if(!byTime[t]) byTime[t] = [];
+        byTime[t].push(m);
+      });
+      Object.keys(byTime).sort().forEach(function(t){
+        var tp = timeParts(t);
+        groups.push({ slot: s, key: s.key + '|' + t, label: s.label, time: t, hour: tp.hour, min: tp.min, list: byTime[t] });
+      });
     });
     return groups;
   }
@@ -1552,7 +1659,7 @@
       g.list.forEach(function(m){ if(isTaken(m.id, g.slot.key, viewDate)) done++; });
       var r = 0;
       g.list.forEach(function(m){ if(!isTaken(m.id, g.slot.key, viewDate)) r++; });
-      if(r > 0) remaining.push({ label: g.slot.label, count: r });
+      if(r > 0) remaining.push({ label: g.label + ' ' + g.time, count: r });
     });
 
     /* ---- 복용 요약 카드 (보고 있는 날짜 기준) ---- */
@@ -1682,9 +1789,9 @@
         cards += doseCardHtml(m, g.slot, done);
       });
       var remain = g.list.length - doneCnt;
-      html += '<section class="slot" aria-label="' + esc(g.slot.label + ' ' + g.slot.time) + '">'
+      html += '<section class="slot" data-slot-group="' + esc(g.key) + '" aria-label="' + esc(g.label + ' ' + g.time) + '">'
             +   '<div class="slot__head">'
-            +     '<h2 class="slot__title"><svg class="glyph slot__icon" aria-hidden="true"><use href="#' + g.slot.glyph + '"></use></svg>' + esc(g.slot.label) + ' <span class="slot__time">' + g.slot.time + '</span></h2>'
+            +     '<h2 class="slot__title"><svg class="glyph slot__icon" aria-hidden="true"><use href="#' + g.slot.glyph + '"></use></svg>' + esc(g.label) + ' <span class="slot__time">' + g.time + '</span></h2>'
             +     '<span class="slot__count' + (remain === 0 ? ' is-all' : '') + '">' + (remain === 0 ? '✓ 완료' : remain + '개 남음') + '</span>'
             +   '</div>'
             +   '<div class="slot__list">' + cards + '</div>'
@@ -1706,7 +1813,7 @@
     }else{
       status = '복용 기간이 끝났어요'; cls = ' is-ended';
     }
-    var slotsTxt = m.slots.map(function(k){ return SLOT_BY_KEY[k].label; }).join(' · ');
+    var slotsTxt = m.slots.map(function(k){ return SLOT_BY_KEY[k].label + ' ' + medTime(m, k); }).join(' · ');
     var meta = slotsTxt + ' · ' + m.meal + ' · ' + m.days + '일분';
     var period = fmtKo(m.start) + ' ~ ' + fmtKo(end) + ' (' + m.days + '일)';
 
@@ -1854,7 +1961,13 @@
       SLOTS.forEach(function(s){
         if(m.slots.indexOf(s.key) < 0) return;
 
+        /* 사용자가 고른 실제 시각 (예: 아침 07:00) */
+        var t = medTime(m, s.key);
+        var tp = timeParts(t);
+        var whenTxt = s.label + ' ' + t;
+
         var descLines = [
+          '복용 시간: ' + whenTxt,
           '복용 시점: ' + m.meal,
           '복용 기간: ' + m.days + '일분 (' + fmtKo(m.start) + ' ~ ' + fmtKo(last) + ')'
         ];
@@ -1864,14 +1977,14 @@
         lines.push('BEGIN:VEVENT');
         lines.push('UID:' + icsEsc(m.id) + '-' + s.key + '@pill-alarm');
         lines.push('DTSTAMP:' + dtstamp);
-        lines.push('DTSTART;TZID=Asia/Seoul:' + kstStamp(startDate, s.hour, s.min, 0));
-        lines.push('DTEND;TZID=Asia/Seoul:' + kstStamp(startDate, s.hour, s.min, 15));
+        lines.push('DTSTART;TZID=Asia/Seoul:' + kstStamp(startDate, tp.hour, tp.min, 0));
+        lines.push('DTEND;TZID=Asia/Seoul:' + kstStamp(startDate, tp.hour, tp.min, 15));
         lines.push('RRULE:FREQ=DAILY;COUNT=' + count);
-        lines.push('SUMMARY:' + icsEsc('💊 ' + m.name + ' 복용 (' + m.meal + ')'));
+        lines.push('SUMMARY:' + icsEsc('💊 ' + m.name + ' 복용 (' + whenTxt + ' · ' + m.meal + ')'));
         lines.push('DESCRIPTION:' + icsEsc(descLines.join('\n')));
         lines.push('BEGIN:VALARM');
         lines.push('ACTION:DISPLAY');
-        lines.push('DESCRIPTION:' + icsEsc('💊 ' + m.name + ' 복용할 시간이에요 (' + m.meal + ')'));
+        lines.push('DESCRIPTION:' + icsEsc('💊 ' + m.name + ' 복용할 시간이에요 (' + whenTxt + ' · ' + m.meal + ')'));
         lines.push('TRIGGER:-PT0M');
         lines.push('END:VALARM');
         lines.push('END:VEVENT');
@@ -1909,7 +2022,7 @@
 
   function updateICS(){
     var sig = JSON.stringify(meds.map(function(m){
-      return [m.id, m.name, m.slots, m.meal, m.days, m.start, m.cautions, m.hospitalVisit || ''];
+      return [m.id, m.name, m.slots, m.times || {}, m.meal, m.days, m.start, m.cautions, m.hospitalVisit || ''];
     })) + '|' + today;
     if(sig === icsSig) return;
     icsSig = sig;
@@ -1977,9 +2090,10 @@
     groups.forEach(function(g){
       var done = 0;
       g.list.forEach(function(m){ if(isTaken(m.id, g.slot.key, today)) done++; });
-      if(done === g.list.length) parts.push(g.slot.label + '(완료)');
-      else if(done === 0) parts.push(g.slot.label + '(예정)');
-      else parts.push(g.slot.label + '(' + done + '/' + g.list.length + ' 완료)');
+      var head = g.label + '(' + g.time + ')';
+      if(done === g.list.length) parts.push(head + ' 완료');
+      else if(done === 0) parts.push(head + ' 예정');
+      else parts.push(head + ' ' + done + '/' + g.list.length + ' 완료');
     });
     var todayTxt = parts.length ? parts.join(' · ') : '오늘 예정된 복약 없음';
     var pick = pickNextVisitMed();
@@ -2166,7 +2280,7 @@
         var done = 0;
         g.list.forEach(function(m){ if(isTaken(m.id, g.slot.key, dateStr)) done++; });
         var st = done === g.list.length ? '완료' : (done === 0 ? '예정' : done + '/' + g.list.length + ' 완료');
-        lines.push('· ' + g.slot.label + '(' + g.slot.time + ') — ' + st);
+        lines.push('· ' + g.label + '(' + g.time + ') — ' + st);
         g.list.forEach(function(m){
           lines.push('   ' + (isTaken(m.id, g.slot.key, dateStr) ? '✓ ' : '· ') + m.name + ' (' + m.meal + ')');
         });
@@ -2334,12 +2448,21 @@
 
   /* ======================= add / edit sheet ======================= */
   function blankDraft(){
-    return { name:'', slots:[], meal:'식후', days:3, cautions:[], preset:null, photo:null, start:todayStr(), hospitalVisit:'' };
+    return { name:'', slots:[], times:{}, custom:{}, meal:'식후', days:3, cautions:[], preset:null, photo:null, start:todayStr(), hospitalVisit:'' };
   }
   function draftFromMed(m){
+    var times = {}, custom = {};
+    m.slots.forEach(function(k){
+      var t = medTime(m, k);
+      times[k] = t;
+      /* 선택지에 없는 직접 입력 시각이면 직접 입력 칸을 열어 둔다 */
+      if(SLOT_BY_KEY[k].options.indexOf(t) < 0) custom[k] = true;
+    });
     return {
       name: m.name,
       slots: m.slots.slice(),
+      times: times,
+      custom: custom,
       meal: m.meal,
       days: m.days,
       cautions: m.cautions.slice(),
@@ -2375,6 +2498,50 @@
     visitInfoEl.innerHTML = html;
   }
 
+  function isCustomTime(k){
+    if(!draft) return false;
+    var s = SLOT_BY_KEY[k];
+    var t = draft.times[k] || s.time;
+    if(draft.custom && draft.custom[k]) return true;
+    return s.options.indexOf(t) < 0;
+  }
+
+  function syncTimePanels(){
+    if(!draft) return;
+    SLOTS.forEach(function(s){
+      var p = timePanelMap[s.key];
+      if(!p) return;
+      var active = draft.slots.indexOf(s.key) >= 0;
+      var t = draft.times[s.key] || s.time;
+      var customOpen = isCustomTime(s.key);
+      /* 슬롯 칩의 작은 시각 표시: 고른 슬롯은 선택한 시각, 나머지는 기본 시각 */
+      var chip = slotChipsEl.querySelector('[data-slot-time="' + s.key + '"]');
+      if(chip && chip.textContent !== (active ? t : s.time)) chip.textContent = active ? t : s.time;
+
+      if(p.root.hidden === active) p.root.hidden = !active;
+      if(!active) return;
+
+      if(p.picked.textContent !== t) p.picked.textContent = t;
+      p.chips.forEach(function(c){ c.setAttribute('aria-pressed', String(!customOpen && c.getAttribute('data-time') === t)); });
+      p.customBtn.setAttribute('aria-pressed', String(customOpen));
+      p.customRow.hidden = !customOpen;
+      if(document.activeElement !== p.input && p.input.value !== t) p.input.value = t;
+    });
+  }
+
+  function renderMealHint(){
+    if(!draft || !mealHint) return;
+    var picked = [];
+    SLOTS.forEach(function(s){
+      if(draft.slots.indexOf(s.key) >= 0) picked.push(s.label + ' ' + (draft.times[s.key] || s.time));
+    });
+    if(!picked.length){
+      mealHint.textContent = '식사 시간대를 고르면 그 아래에서 복용 시각을 정할 수 있어요.';
+    }else{
+      mealHint.textContent = '선택한 복용 시각: ' + picked.join(' · ') + ' · 복용 시점: ' + draft.meal;
+    }
+  }
+
   function syncSheet(skipDaysValue){
     if(!draft) return;
     if(medNameEl.value !== draft.name) medNameEl.value = draft.name;
@@ -2382,6 +2549,8 @@
     slotChipEls.forEach(function(b){ b.setAttribute('aria-pressed', String(draft.slots.indexOf(b.getAttribute('data-slot')) >= 0)); });
     mealChipEls.forEach(function(b){ b.setAttribute('aria-pressed', String(draft.meal === b.getAttribute('data-meal'))); });
     cautChipEls.forEach(function(b){ b.setAttribute('aria-pressed', String(draft.cautions.indexOf(b.getAttribute('data-caution')) >= 0)); });
+    syncTimePanels();
+    renderMealHint();
     if(!skipDaysValue) daysInput.value = String(draft.days);
     if(startInput.value !== draft.start) startInput.value = draft.start;
     var hv = draft.hospitalVisit || '';
@@ -2502,7 +2671,12 @@
       };
     }
     med.name = name.slice(0, 30);
+    med.v = 2;
     med.slots = SLOTS.map(function(s){ return s.key; }).filter(function(k){ return draft.slots.indexOf(k) >= 0; });
+    med.times = {};
+    med.slots.forEach(function(k){
+      med.times[k] = normTime(draft.times[k]) || SLOT_BY_KEY[k].time;
+    });
     med.meal = MEALS.indexOf(draft.meal) >= 0 ? draft.meal : '식후';
     med.days = days;
     med.cautions = CAUTIONS.filter(function(c){ return draft.cautions.indexOf(c) >= 0; });
@@ -2766,6 +2940,9 @@
         if(!p || !draft) return;
         draft.name = p.name;
         draft.slots = p.slots.slice();
+        draft.times = {};
+        draft.custom = {};
+        p.slots.forEach(function(k){ draft.times[k] = SLOT_BY_KEY[k].time; });
         draft.meal = p.meal;
         draft.days = p.days;
         draft.preset = p.id;
@@ -2791,11 +2968,78 @@
         if(!draft) return;
         var k = b.getAttribute('data-slot');
         var i = draft.slots.indexOf(k);
-        if(i >= 0) draft.slots.splice(i, 1); else draft.slots.push(k);
+        if(i >= 0){
+          draft.slots.splice(i, 1);
+          delete draft.times[k];
+          delete draft.custom[k];
+        }else{
+          draft.slots.push(k);
+          if(!normTime(draft.times[k])) draft.times[k] = SLOT_BY_KEY[k].time;
+          draft.custom[k] = false;
+        }
         draft.preset = null;
         formError.hidden = true;
         syncSheet();
       });
+    });
+
+    /* 식사별 복용 시간: 큰 시간 버튼 + 직접 입력 */
+    timePanelsEl.addEventListener('click', function(e){
+      if(!draft) return;
+      var tbtn = e.target && e.target.closest ? e.target.closest('.timepick[data-time]') : null;
+      if(tbtn && timePanelsEl.contains(tbtn)){
+        var p = tbtn.closest('.timepanel');
+        var k = p ? p.getAttribute('data-panel') : '';
+        if(!SLOT_BY_KEY[k]) return;
+        var t = normTime(tbtn.getAttribute('data-time'));
+        if(!t) return;
+        draft.times[k] = t;
+        draft.custom[k] = false;
+        draft.preset = null;
+        formError.hidden = true;
+        syncSheet();
+        return;
+      }
+      var cbtn = e.target && e.target.closest ? e.target.closest('.timepick[data-custom]') : null;
+      if(cbtn && timePanelsEl.contains(cbtn)){
+        var ck = cbtn.getAttribute('data-custom');
+        if(!SLOT_BY_KEY[ck]) return;
+        draft.times[ck] = normTime(draft.times[ck]) || SLOT_BY_KEY[ck].time;
+        draft.custom[ck] = true;
+        draft.preset = null;
+        formError.hidden = true;
+        syncSheet();
+        var pm = timePanelMap[ck];
+        if(pm && pm.input){ try{ pm.input.focus({ preventScroll: true }); }catch(err){} }
+      }
+    });
+    timePanelsEl.addEventListener('input', function(e){
+      if(!draft) return;
+      var inp = e.target && e.target.getAttribute && e.target.getAttribute('data-time-input') ? e.target : null;
+      if(!inp) return;
+      var k = inp.getAttribute('data-time-input');
+      if(!SLOT_BY_KEY[k]) return;
+      var t = normTime(inp.value);
+      if(!t){ syncTimePanels(); return; }
+      draft.times[k] = t;
+      draft.custom[k] = SLOT_BY_KEY[k].options.indexOf(t) < 0;
+      draft.preset = null;
+      formError.hidden = true;
+      syncSheet();
+    });
+    timePanelsEl.addEventListener('change', function(e){
+      if(!draft) return;
+      var inp = e.target && e.target.getAttribute && e.target.getAttribute('data-time-input') ? e.target : null;
+      if(!inp) return;
+      var k = inp.getAttribute('data-time-input');
+      if(!SLOT_BY_KEY[k]) return;
+      var t = normTime(inp.value);
+      if(t){
+        draft.times[k] = t;
+        draft.custom[k] = SLOT_BY_KEY[k].options.indexOf(t) < 0;
+      }
+      draft.preset = null;
+      syncSheet();
     });
 
     /* meal */
