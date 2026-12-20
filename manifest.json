@@ -1,0 +1,36 @@
+{
+  "name": "큰 글씨 복약 알리미",
+  "short_name": "복약 알리미",
+  "description": "약봉지를 등록하면 큰 글씨 체크 카드로 오늘의 복약을 챙기고, 약 떨어지는 날과 병원에 다시 갈 날을 알려 드려요. 모든 기록은 내 기기에만 저장되고 서버로 보내지 않습니다.",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#F3EDDF",
+  "theme_color": "#F3EDDF",
+  "categories": ["health", "medical", "lifestyle"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

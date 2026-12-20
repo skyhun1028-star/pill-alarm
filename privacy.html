@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F3EDDF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11140F" media="(prefers-color-scheme: dark)">
+<meta name="description" content="큰 글씨 복약 알리미 개인정보 안내 — 서버에 아무 정보도 모으지 않으며, 모든 기록은 내 휴대폰/브라우저에만 저장됩니다.">
+<link rel="icon" href="./icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" sizes="180x180">
+<title>개인정보 안내 · 큰 글씨 복약 알리미</title>
+<style>
+  :root{
+    color-scheme:light dark;
+    --ground:#F3EDDF; --glow:#FCF9F1; --card:#FFFDF8; --line:#E7DDC8;
+    --text:#23201A; --quiet:#59523F; --faint:#746C5A;
+    --key:#256B4D; --key-text:#1C5840; --key-soft:#E2F0E6; --key-line:#B7DAC4;
+    --fill:#EFE6D4; --shadow:0 1px 2px rgba(74,54,20,.05), 0 12px 26px -22px rgba(74,54,20,.45);
+    --font:'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#11140F; --glow:#181C15; --card:#1B1F18; --line:#2E3429;
+      --text:#F2EFE3; --quiet:#C1BBAB; --faint:#9A9382;
+      --key:#8DD6B0; --key-text:#A8E5C3; --key-soft:#1D3527; --key-line:#2F5A41;
+      --fill:#262B21; --shadow:0 1px 2px rgba(0,0,0,.3), 0 12px 26px -20px rgba(0,0,0,.7);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh; background:radial-gradient(110% 46% at 50% -8%, var(--glow) 0%, rgba(0,0,0,0) 70%), var(--ground);
+    background-attachment:fixed; color:var(--text); font-family:var(--font); font-size:17px; line-height:1.65;
+    word-break:keep-all; overflow-wrap:break-word; -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--key-text)}
+  .wrap{width:100%; max-width:680px; margin:0 auto; padding:calc(20px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom))}
+  .top{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:18px}
+  .brand{display:inline-flex; align-items:center; gap:8px; font-weight:800; color:var(--key-text); text-decoration:none; font-size:17px}
+  .brand img{width:30px; height:30px; border-radius:8px}
+  .back{display:inline-flex; align-items:center; justify-content:center; min-height:46px; padding:0 16px; border-radius:14px; background:var(--fill); color:var(--text); font-size:16px; font-weight:800; text-decoration:none}
+  h1{font-size:30px; font-weight:800; line-height:1.25; letter-spacing:-0.02em; margin:0 0 8px}
+  .lead{font-size:18px; color:var(--quiet); margin:0 0 20px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:22px; padding:20px 18px; box-shadow:var(--shadow); margin-bottom:14px}
+  .card h2{display:flex; align-items:center; gap:8px; font-size:20px; font-weight:800; line-height:1.35; letter-spacing:-0.01em; margin:0 0 8px}
+  .num{display:inline-grid; place-items:center; width:28px; height:28px; flex:none; border-radius:50%; background:var(--key-soft); color:var(--key-text); font-size:15px; font-weight:800}
+  .card p{margin:0 0 8px; font-size:17px}
+  .card p:last-child{margin-bottom:0}
+  .card ul{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:5px; font-size:17px}
+  .badge{display:inline-flex; align-items:center; gap:7px; padding:5px 13px; border-radius:999px; background:var(--key-soft); color:var(--key-text); font-size:16px; font-weight:800; margin-bottom:16px}
+  .note{font-size:15.5px; color:var(--quiet)}
+  .foot{margin-top:22px; text-align:center; font-size:14.5px; line-height:1.55; color:var(--faint)}
+  code{font-family:ui-monospace, Menlo, Consolas, monospace; font-size:15px; background:var(--fill); padding:1px 6px; border-radius:6px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <a class="brand" href="./"><img src="./icons/favicon.svg" alt="">큰 글씨 복약 알리미</a>
+    <a class="back" href="./">← 앱으로 돌아가기</a>
+  </div>
+
+  <h1>개인정보 안내</h1>
+  <p class="lead">이 앱은 서버에 아무 정보도 모으지 않습니다. 입력한 모든 내용은 보는 사람의 휴대폰/브라우저 안에만 남아요.</p>
+  <p><span class="badge">서버 수집 0 · 회원가입 없음 · 광고·분석 도구 없음</span></p>
+
+  <section class="card">
+    <h2><span class="num">1</span>서버로 보내는 정보가 없어요</h2>
+    <p>약 이름, 복용 시간, 복용 일수, 복용 체크 기록, 병원 예약일 등 이 앱에 입력하거나 체크한 어떤 정보도 외부 서버로 전송되거나 수집되지 않습니다. 이 앱에는 회원가입·로그인 기능과 데이터를 받는 서버가 아예 없습니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span>기기에만 저장되는 정보</h2>
+    <p>입력한 내용은 사용 중인 브라우저의 <b>localStorage</b>에만 저장됩니다.</p>
+    <ul>
+      <li><code>pillalarm.med.*</code> — 등록한 약 이름·시간대·복용 일수 등</li>
+      <li><code>pillalarm.check.*</code> — 날짜별 복용 체크</li>
+      <li><code>pillalarm.note.*</code> — 날짜별 진료·건강 메모(작성자 라벨·시간·내용)</li>
+      <li><code>pillalarm.ui.*</code> — 설치 안내 배너를 닫았는지 같은 화면 설정</li>
+    </ul>
+    <p>이 기록은 다른 기기와 자동으로 동기화되지 않으며, 이용자가 브라우저의 사이트 데이터를 지우거나 앱의 <b>‘내 기록 모두 삭제’</b>를 누르면 함께 삭제됩니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span>약봉지 사진</h2>
+    <p>등록 화면에서 고른 약봉지 사진은 화면에서 참고용으로 보여 주기만 하며, 저장 공간에 저장하거나 서버로 보내지 않습니다. 등록 화면을 닫으면 사진은 바로 사라집니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">4</span>캘린더 알림 파일(.ics) · 가족 공유</h2>
+    <p>‘캘린더 알림 파일 받기’로 만드는 <code>.ics</code> 파일은 이 기기 안에서 바로 만들어집니다. 파일에는 등록한 약 이름과 복용 시간이 담기며, 이용자가 직접 휴대폰 캘린더 앱에 추가하기 전까지 어디로도 전송되지 않습니다.</p>
+    <p>‘가족에게 공유’와 ‘가족 단톡방에 공유’ 문구도 이 기기 안에서만 만들어집니다. 버튼을 눌렀을 때만 휴대폰의 공유 시트(<code>navigator.share</code>)나 클립보드로 전달되며, 전달할 상대와 앱은 이용자가 직접 고릅니다. 앱이 누구에게 보냈는지 기록하거나 서버로 전송하지 않습니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">5</span>쿠키 · 광고 · 분석 도구</h2>
+    <p>이 앱은 쿠키를 사용하지 않고, 광고나 이용 통계(분석) 도구도 넣지 않았습니다. 오프라인에서도 열리도록 정적 파일을 기기에 캐시하는 브라우저 서비스 워커만 사용합니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">6</span>웹페이지 호스팅</h2>
+    <p>이 페이지는 GitHub Pages에서 제공하는 정적 웹페이지로 열립니다. 웹페이지를 여는 과정에서 GitHub가 접속 기록(IP 주소, 브라우저 정보 등)을 GitHub의 개인정보 처리방침에 따라 처리할 수 있습니다. 이는 이 앱이 수집하는 정보가 아니며, 앱은 그 기록을 받아 보거나 저장하지 않습니다.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">7</span>의료 정보 안내</h2>
+    <p>이 앱은 복약을 잊지 않도록 돕는 기록 도구이며, 의료 진단이나 처방을 대신하지 않습니다. 약 이름·복용법·복용 기간은 처방받은 병원과 약사의 안내를 따라 주세요.</p>
+  </section>
+
+  <p class="note">문의나 오류 제보는 <a href="https://github.com/skyhun1028-star/pill-alarm/issues" rel="noopener">GitHub 저장소 이슈</a>로 남겨 주세요.</p>
+
+  <footer class="foot">큰 글씨 복약 알리미 · 서버 없는 무료 복약 체크</footer>
+</main>
+</body>
+</html>
